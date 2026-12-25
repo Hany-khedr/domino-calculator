@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  calculateRegularRound,
+  createRegularInitialGame,
+  isRegularGameFinished,
+} from '../src/utils/scoreCalculator.js'
+
+test('Regular game starts 2 players at zero', () => {
+  const game = createRegularInitialGame(['Ahmed', 'Mohamed'], 151)
+
+  assert.equal(game.players.length, 2)
+  assert.deepEqual(game.players.map((player) => player.totalScore), [0, 0])
+  assert.equal(game.roundNumber, 1)
+  assert.deepEqual(game.rounds, [])
+  assert.equal(game.status, 'active')
+})
+
+test('Regular game supports 3 and 4 players', () => {
+  assert.equal(createRegularInitialGame(['A', 'B', 'C'], 100).players.length, 3)
+  assert.equal(createRegularInitialGame(['A', 'B', 'C', 'D'], 100).players.length, 4)
+})
+
+test('Regular setup rejects missing names and invalid player counts', () => {
+  assert.throws(() => createRegularInitialGame(['Ahmed', '   '], 151), /Every player name/)
+  assert.throws(() => createRegularInitialGame(['Ahmed'], 151), /2 to 4 players/)
+  assert.throws(() => createRegularInitialGame(['A', 'B', 'C', 'D', 'E'], 151), /2 to 4 players/)
+})
+
+test('Regular setup rejects invalid target scores', () => {
+  assert.throws(() => createRegularInitialGame(['A', 'B'], 0), /positive number/)
+  assert.throws(() => createRegularInitialGame(['A', 'B'], -10), /positive number/)
+})
+
+test('only the selected winner receives points', () => {
+  const game = createRegularInitialGame(['Ahmed', 'Mohamed', 'Ali'], 151)
+  const result = calculateRegularRound(game, 'player-1', 40)
+
+  assert.deepEqual(result.game.players.map((player) => player.totalScore), [40, 0, 0])
+  assert.deepEqual(result.round.playerScores, {
+    'player-1': 40,
+    'player-2': 0,
+    'player-3': 0,
+  })
+})
+
+test('multiple Regular rounds accumulate independently', () => {
+  let game = createRegularInitialGame(['Ahmed', 'Mohamed', 'Ali'], 151)
+  game = calculateRegularRound(game, 'player-1', 40).game
+  game = calculateRegularRound(game, 'player-2', 55).game
+  const result = calculateRegularRound(game, 'player-1', 120)
+
+  assert.deepEqual(result.game.players.map((player) => player.totalScore), [160, 55, 0])
+  assert.equal(result.game.status, 'finished')
+  assert.equal(result.winnerId, 'player-1')
+})
+
+test('Regular game ends at and above the target', () => {
+  const game = createRegularInitialGame(['A', 'B'], 151)
+  const exact = calculateRegularRound(game, 'player-1', 151)
+  const exceed = calculateRegularRound(game, 'player-1', 160)
+
+  assert.equal(exact.game.status, 'finished')
+  assert.equal(exceed.game.status, 'finished')
+  assert.equal(isRegularGameFinished(exact.game), true)
+  assert.equal(isRegularGameFinished(exceed.game), true)
+})
+
+test('finished Regular game rejects more rounds', () => {
+  let game = createRegularInitialGame(['A', 'B'], 10)
+  game = calculateRegularRound(game, 'player-1', 10).game
+
+  assert.throws(() => calculateRegularRound(game, 'player-2', 5), /not active/)
+})
+
+test('Regular round requires valid winner and score', () => {
+  const game = createRegularInitialGame(['A', 'B'], 151)
+
+  assert.throws(() => calculateRegularRound(game, 'missing', 10), /registered player/)
+  assert.throws(() => calculateRegularRound(game, 'player-1', -1), /non-negative/)
+})

@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import {
   TARGET_SCORE,
   calculateNextRoundResult,
+  calculateRegularRound,
   createInitialGame,
+  createRegularInitialGame,
 } from '../utils/scoreCalculator.js'
 import { clearStoredGame, loadStoredGame, saveStoredGame } from '../utils/gameStorage.js'
 
@@ -23,6 +25,13 @@ export function useGame() {
 
   const startGame = (teamAName, teamBName) => {
     const nextGame = createInitialGame(teamAName.trim(), teamBName.trim())
+    gameRef.current = nextGame
+    saveStoredGame(nextGame)
+    setGame(nextGame)
+  }
+
+  const startRegularGame = (playerNames, targetScore) => {
+    const nextGame = createRegularInitialGame(playerNames, targetScore)
     gameRef.current = nextGame
     saveStoredGame(nextGame)
     setGame(nextGame)
@@ -52,6 +61,19 @@ export function useGame() {
     }
   }
 
+  const addRegularRound = (winnerId, roundScore) => {
+    const currentGame = gameRef.current
+    try {
+      const result = calculateRegularRound(currentGame, winnerId, roundScore)
+      gameRef.current = result.game
+      saveStoredGame(result.game)
+      setGame(result.game)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   const resetGame = () => {
     const nextGame = createInitialGame()
     gameRef.current = nextGame
@@ -59,18 +81,25 @@ export function useGame() {
     setGame(nextGame)
   }
 
-  const totals = {
-    teamA: game.teamAScore,
-    teamB: game.teamBScore,
-  }
+  const totals = game.mode === 'regular'
+    ? null
+    : {
+        teamA: game.teamAScore,
+        teamB: game.teamBScore,
+      }
 
   const gameOver = game.status === 'finished'
-  const loser = gameOver
+  const regularWinnerId = game.mode === 'regular' && gameOver
+    ? game.players.find((player) => player.totalScore >= game.targetScore)?.id ?? null
+    : null
+  const loser = gameOver && game.mode !== 'regular'
     ? game.teamAScore.scoreBeforeDeductions >= TARGET_SCORE
       ? 'A'
       : 'B'
     : null
-  const winner = loser === 'A' ? 'B' : loser === 'B' ? 'A' : null
+  const winner = game.mode === 'regular'
+    ? regularWinnerId
+    : loser === 'A' ? 'B' : loser === 'B' ? 'A' : null
 
   return {
     teamAName: game.teamAName,
@@ -78,12 +107,17 @@ export function useGame() {
     rounds: game.rounds,
     roundNumber: game.roundNumber,
     isRestored,
+    mode: game.mode,
+    regularPlayers: game.mode === 'regular' ? game.players : [],
+    regularTargetScore: game.mode === 'regular' ? game.targetScore : null,
     totals,
     gameOver,
     winner,
     loser,
     startGame,
+    startRegularGame,
     addRound,
+    addRegularRound,
     resetGame,
   }
 }
