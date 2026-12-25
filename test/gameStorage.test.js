@@ -60,6 +60,31 @@ test('invalid game shape is rejected', () => {
   assert.equal(validateStoredGame(createGame()), true)
 })
 
+test('Regular multiplayer game state can be restored', () => {
+  const storage = createMemoryStorage()
+  const game = {
+    mode: 'regular',
+    players: [
+      { id: 'player-1', name: 'Ahmed', totalScore: 40 },
+      { id: 'player-2', name: 'Mohamed', totalScore: 55 },
+      { id: 'player-3', name: 'Ali', totalScore: 0 },
+    ],
+    targetScore: 151,
+    rounds: [{
+      roundNumber: 1,
+      winnerId: 'player-1',
+      roundScore: 40,
+      playerScores: { 'player-1': 40, 'player-2': 0, 'player-3': 0 },
+      cumulativeScores: { 'player-1': 40, 'player-2': 0, 'player-3': 0 },
+    }],
+    roundNumber: 2,
+    status: 'active',
+  }
+
+  assert.equal(saveStoredGame(game, storage), true)
+  assert.deepEqual(loadStoredGame(storage), game)
+})
+
 test('clearing storage removes the saved game', () => {
   const storage = createMemoryStorage()
   saveStoredGame(createGame(), storage)

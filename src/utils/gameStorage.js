@@ -19,8 +19,44 @@ function isRound(value) {
     && (value.winner === 'A' || value.winner === 'B')
 }
 
-export function validateStoredGame(value) {
+function validateRegularRound(value, playerIds) {
   return value
+    && Number.isInteger(value.roundNumber)
+    && value.roundNumber > 0
+    && typeof value.winnerId === 'string'
+    && playerIds.includes(value.winnerId)
+    && Number.isFinite(value.roundScore)
+    && value.roundScore >= 0
+    && value.playerScores
+    && value.cumulativeScores
+}
+
+export function validateStoredGame(value) {
+  if (value?.mode === 'regular') {
+    const playerIds = Array.isArray(value.players)
+      ? value.players.map((player) => player.id)
+      : []
+
+    return value
+      && Array.isArray(value.players)
+      && value.players.length >= 2
+      && value.players.length <= 4
+      && value.players.every((player) => typeof player.id === 'string'
+        && typeof player.name === 'string'
+        && player.name.trim().length > 0
+        && Number.isFinite(player.totalScore)
+        && player.totalScore >= 0)
+      && Number.isFinite(value.targetScore)
+      && value.targetScore > 0
+      && Array.isArray(value.rounds)
+      && value.rounds.every((round) => validateRegularRound(round, playerIds))
+      && Number.isInteger(value.roundNumber)
+      && value.roundNumber > 0
+      && (value.status === 'active' || value.status === 'finished')
+  }
+
+  return value
+    && (value.mode === undefined || value.mode === 'bessa')
     && typeof value.teamAName === 'string'
     && typeof value.teamBName === 'string'
     && isTeamScore(value.teamAScore)

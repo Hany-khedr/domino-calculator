@@ -8,25 +8,53 @@ import AppFooter from './components/layout/AppFooter.jsx'
 
 function App() {
   const game = useGame()
-  const [page, setPage] = useState(() => game.isRestored ? 'game' : 'home')
-  const [setupTeamNames, setSetupTeamNames] = useState({ teamAName: '', teamBName: '' })
+  const [page, setPage] = useState('home')
+  const [setupConfig, setSetupConfig] = useState({
+    mode: 'bessa',
+    teamAName: '',
+    teamBName: '',
+    regularNames: [],
+    targetScore: '151',
+  })
 
-  const startGame = (teamAName, teamBName) => {
+  const startBessaGame = (teamAName, teamBName) => {
     game.startGame(teamAName, teamBName)
     setPage('game')
   }
 
-  const openSetup = () => {
-    setSetupTeamNames({ teamAName: '', teamBName: '' })
+  const startRegularGame = (playerNames, targetScore) => {
+    game.startRegularGame(playerNames, targetScore)
+    setPage('game')
+  }
+
+  const openSetup = (mode = 'bessa') => {
+    setSetupConfig({
+      mode,
+      teamAName: '',
+      teamBName: '',
+      regularNames: [],
+      targetScore: '151',
+    })
     setPage('setup')
   }
 
   const startNewGame = () => {
     game.resetGame()
-    setSetupTeamNames({
-      teamAName: game.teamAName,
-      teamBName: game.teamBName,
-    })
+    setSetupConfig(game.mode === 'regular'
+      ? {
+          mode: 'regular',
+          teamAName: '',
+          teamBName: '',
+          regularNames: game.regularPlayers.map((player) => player.name),
+          targetScore: String(game.regularTargetScore),
+        }
+      : {
+          mode: 'bessa',
+          teamAName: game.teamAName,
+          teamBName: game.teamBName,
+          regularNames: [],
+          targetScore: '151',
+        })
     setPage('setup')
   }
 
@@ -35,9 +63,13 @@ function App() {
       <>
         <GameSetupPage
           onHome={() => setPage('home')}
-          onStart={startGame}
-          initialTeamAName={setupTeamNames.teamAName}
-          initialTeamBName={setupTeamNames.teamBName}
+          onStartBessa={startBessaGame}
+          onStartRegular={startRegularGame}
+          initialMode={setupConfig.mode}
+          initialTeamAName={setupConfig.teamAName}
+          initialTeamBName={setupConfig.teamBName}
+          initialRegularNames={setupConfig.regularNames}
+          initialTargetScore={setupConfig.targetScore}
         />
         <AppFooter />
       </>
@@ -53,9 +85,20 @@ function App() {
     )
   }
 
+  const activeGameLabel = game.mode === 'regular'
+    ? game.regularPlayers.map((player) => player.name).join(' · ') || 'Regular match'
+    : `${game.teamAName || 'Team A'} vs ${game.teamBName || 'Team B'}`
+
   return (
     <>
-      <HomePage onStart={openSetup} />
+      <HomePage
+        onStart={() => openSetup('bessa')}
+        onSelectMode={openSetup}
+        onResume={() => setPage('game')}
+        hasActiveGame={game.isRestored && !game.gameOver}
+        activeGameLabel={activeGameLabel}
+        gameHistory={game.gameHistory}
+      />
       <AppFooter />
     </>
   )
