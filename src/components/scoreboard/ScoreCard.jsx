@@ -11,7 +11,13 @@ export default function ScoreCard({ teamName, score, teamKey }) {
         </div>
         <span className="team-dot" aria-hidden="true" />
       </div>
-      <div className="score-value">{formatScore(score)}<small>pts</small></div>
+      <div className="score-value" aria-label={formatScore(score)}>
+        <span className="score-number">{score.scoreBeforeDeductions}</span>
+        {score.pendingDeductions > 0 && (
+          <span className="score-deductions" aria-hidden="true">{'X'.repeat(score.pendingDeductions)}</span>
+        )}
+        <small>pts</small>
+      </div>
       <ScoreProgress score={score} />
     </article>
   )

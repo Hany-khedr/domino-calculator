@@ -241,13 +241,423 @@ th:first-child, td:first-child { text-align: left; }
   .score-card-top h2 { font-size: 16px; }
   .score-value { font-size: 42px; }
   .dashboard-grid { grid-template-columns: 1fr; }
-  .panel-heading { padding: 14px; }
-  .finished-game-actions { display: grid; grid-template-columns: 1fr; }
-  .winner-options { grid-template-columns: 1fr; }
-  .winner-options label { min-height: 44px; height: auto; padding: 8px 10px; text-align: center; overflow-wrap: anywhere; }
-  .finished-game-actions button { width: 100%; }
-  .app-footer { min-height: 48px; }
-  th, td { padding: 7px 8px; }
+}
+
+/* Luxury presentation layer */
+.app-header {
+  height: 80px;
+  max-width: 1240px;
+  padding: 0 40px;
+  border-bottom-color: rgba(23, 61, 50, 0.12);
+  background: rgba(250, 248, 242, 0.92);
+}
+
+.brand {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(198, 164, 91, 0.65);
+  background: var(--green);
+  box-shadow: inset 0 0 0 4px var(--green), inset 0 0 0 5px rgba(229, 213, 170, 0.7);
+  font-family: var(--serif);
+}
+
+.mode-pill,
+.status-dot,
+.round-count {
+  border-color: rgba(198, 164, 91, 0.38);
+  background: var(--cream);
+  color: var(--green);
+  letter-spacing: 0.08em;
+}
+
+.primary-button {
+  min-height: 52px;
+  border: 1px solid var(--green-dark);
+  border-radius: 6px;
+  background: var(--green);
+  box-shadow: 0 10px 24px rgba(16, 45, 37, 0.12);
+  letter-spacing: 0.01em;
+}
+
+.primary-button:hover {
+  background: var(--green-dark);
+  box-shadow: 0 14px 28px rgba(16, 45, 37, 0.18);
+}
+
+.secondary-button {
+  border-color: var(--line);
+  background: var(--cream);
+}
+
+.home-page,
+.setup-page,
+.game-page {
+  background: var(--paper);
+}
+
+.hero-section {
+  max-width: 1240px;
+  min-height: calc(100vh - 132px);
+  padding: 72px 40px;
+}
+
+.hero-copy h1 {
+  max-width: 680px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.hero-copy h1 em {
+  color: var(--green);
+  font-weight: 400;
+}
+
+.hero-copy .eyebrow,
+.eyebrow {
+  letter-spacing: 0.16em;
+}
+
+.hero-description {
+  color: var(--muted);
+}
+
+.mode-card,
+.setup-form,
+.score-card,
+.panel,
+.result-modal {
+  border-color: var(--line);
+  background: var(--cream);
+  box-shadow: var(--shadow);
+}
+
+.mode-card {
+  border-radius: 8px;
+}
+
+.domino {
+  border-color: var(--green-dark);
+  background: var(--white);
+}
+
+.domino::after,
+.domino i {
+  background: var(--green-dark);
+}
+
+.mode-card-footer {
+  border-top-color: var(--line);
+}
+
+.target-number,
+.mode-card-footer div strong {
+  color: var(--green);
+  font-family: var(--serif);
+}
+
+.setup-shell {
+  max-width: 860px;
+}
+
+.setup-heading h1,
+.game-header h1,
+.panel-heading h2,
+.score-card-top h2,
+.result-modal h2 {
+  font-family: var(--serif);
+  letter-spacing: 0;
+}
+
+.setup-form {
+  border-radius: 8px;
+  padding: 32px;
+}
+
+.team-fields input,
+.score-inputs input {
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.team-fields input:focus,
+.score-inputs input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(198, 164, 91, 0.12);
+}
+
+.setup-details div {
+  background: var(--white);
+}
+
+.game-shell {
+  max-width: 1240px;
+  padding: 34px 40px 64px;
+}
+
+.game-header {
+  margin-bottom: 28px;
+}
+
+.game-header h1 {
+  color: var(--ink);
+}
+
+.game-meta {
+  background: var(--cream);
+  border-color: var(--line);
+}
+
+.scoreboard {
+  gap: 18px;
+}
+
+.score-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cream);
+  padding: 24px 26px;
+}
+
+.score-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--gold);
+}
+
+.score-card.team-b::before {
+  background: var(--green);
+}
+
+.score-card.team-b {
+  border-top: 0;
+}
+
+.score-card.team-a {
+  border-top: 0;
+}
+
+.score-card-top p,
+.progress-label,
+.score-inputs label,
+.round-form legend,
+.score-card-top h2 {
+  color: var(--muted);
+}
+
+.score-card-top h2 {
+  color: var(--ink);
+}
+
+.score-value {
+  display: flex;
+  align-items: baseline;
+  min-height: 70px;
+  margin: 18px 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.score-deductions {
+  color: var(--gold);
+  font-size: 0.58em;
+  font-family: var(--sans);
+  letter-spacing: 0.08em;
+  transform: translateY(-0.15em);
+}
+
+.team-b .score-deductions {
+  color: var(--green);
+}
+
+.score-value small {
+  color: var(--muted);
+  font-family: var(--sans);
+  text-transform: uppercase;
+}
+
+.progress-track {
+  height: 6px;
+  background: rgba(23, 61, 50, 0.08);
+}
+
+.progress-fill {
+  background: var(--gold);
+}
+
+.team-b .progress-fill {
+  background: var(--green);
+}
+
+.dashboard-grid {
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.panel {
+  border-radius: 8px;
+  background: var(--cream);
+}
+
+.panel-heading {
+  min-height: 78px;
+  border-bottom-color: var(--line);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.panel-heading h2 {
+  color: var(--ink);
+}
+
+.score-inputs input {
+  font-family: var(--serif);
+}
+
+.winner-options label {
+  height: 48px;
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--muted);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.winner-options label:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.winner-options label.selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+table {
+  background: var(--cream);
+}
+
+th,
+td {
+  border-bottom-color: var(--line);
+}
+
+thead th {
+  background: var(--white);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.round-number {
+  background: var(--white);
+  border: 1px solid var(--line);
+  color: var(--green);
+}
+
+.round-score,
+.winning-score {
+  background: var(--white);
+}
+
+.winning-score.team-a-score {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.winning-score.team-b-score {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.total-row {
+  background: var(--green-dark);
+}
+
+.app-footer {
+  border-top-color: var(--line);
+  background: var(--paper);
+}
+
+.result-modal {
+  border-radius: 8px;
+  background: var(--cream);
+}
+
+.result-icon {
+  border: 1px solid rgba(198, 164, 91, 0.55);
+  background: var(--white);
+  color: var(--green);
+}
+
+.result-scores div {
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    height: 68px;
+    padding: 0 18px;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  .hero-section {
+    min-height: calc(100vh - 116px);
+    padding: 46px 20px;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(42px, 14vw, 62px);
+  }
+
+  .game-shell {
+    padding: 20px 16px 44px;
+  }
+
+  .scoreboard {
+    gap: 10px;
+  }
+
+  .score-card {
+    padding: 18px;
+  }
+
+  .score-value {
+    min-height: 58px;
+  }
+
+  .setup-form {
+    padding: 22px 16px;
+  }
+
+  .panel-heading {
+    min-height: 72px;
+  }
+
+  .winner-options label {
+    height: auto;
+  }
+
+  .total-row th,
+  .total-row td {
+    height: 58px;
+  }
 }
 
 @media (max-width: 420px) {
