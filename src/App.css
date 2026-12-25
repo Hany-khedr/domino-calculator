@@ -527,7 +527,8 @@ th:first-child, td:first-child { text-align: left; }
 }
 
 .winner-options label {
-  height: 48px;
+  height: 64px;
+  min-height: 64px;
   border-color: var(--line);
   background: var(--white);
   color: var(--muted);
@@ -650,8 +651,15 @@ thead th {
     min-height: 72px;
   }
 
+  .winner-options {
+    grid-template-columns: 1fr;
+  }
+
   .winner-options label {
-    height: auto;
+    height: 64px;
+    min-height: 64px;
+    padding: 10px 12px;
+    text-align: center;
   }
 
   .total-row th,
