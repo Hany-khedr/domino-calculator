@@ -1,0 +1,18 @@
+{
+  "name": "Bessa Calculator",
+  "short_name": "Bessa",
+  "description": "Track scores and rounds for Bessa domino games.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f2",
+  "theme_color": "#1f6b4f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
