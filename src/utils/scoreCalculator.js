@@ -10,6 +10,7 @@ export function createTeamScore() {
 export function createInitialGame(teamAName = 'Team A', teamBName = 'Team B') {
   return {
     mode: 'bessa',
+    createdAt: Date.now(),
     teamAName,
     teamBName,
     teamAScore: createTeamScore(),
@@ -79,6 +80,7 @@ export function calculateNextRoundResult(game, teamAScore, teamBScore, winner) {
       rounds: [...game.rounds, round],
       roundNumber: game.roundNumber + 1,
       status: loser ? 'finished' : 'active',
+      endedAt: loser ? Date.now() : undefined,
     },
     round,
     loser,
@@ -123,6 +125,7 @@ export function createRegularInitialGame(playerNames, targetScore) {
 
   return {
     mode: 'regular',
+    createdAt: Date.now(),
     players: trimmedNames.map((name, index) => createRegularPlayer(`player-${index + 1}`, name)),
     targetScore: Number(targetScore),
     rounds: [],
@@ -177,9 +180,23 @@ export function calculateRegularRound(game, winnerId, roundScore) {
       rounds: [...game.rounds, round],
       roundNumber: game.roundNumber + 1,
       status: wonGame ? 'finished' : 'active',
+      endedAt: wonGame ? Date.now() : undefined,
     },
     round,
     winnerId: wonGame ? winnerId : null,
+  }
+}
+
+export function endGameManually(game) {
+  if (!game || game.status !== 'active') {
+    throw new Error('The game is not active.')
+  }
+
+  return {
+    ...game,
+    status: 'finished',
+    manualEnd: true,
+    endedAt: Date.now(),
   }
 }
 

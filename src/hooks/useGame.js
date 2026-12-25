@@ -5,8 +5,10 @@ import {
   calculateRegularRound,
   createInitialGame,
   createRegularInitialGame,
+  endGameManually,
 } from '../utils/scoreCalculator.js'
 import { clearStoredGame, loadStoredGame, saveStoredGame } from '../utils/gameStorage.js'
+import { archiveFinishedGame, loadGameHistory } from '../utils/gameHistory.js'
 
 export { TARGET_SCORE }
 
@@ -20,13 +22,15 @@ export function useGame() {
   })
 
   const [game, setGame] = useState(initialState.game)
-  const [isRestored] = useState(initialState.isRestored)
+  const [isRestored, setIsRestored] = useState(initialState.isRestored)
+  const [gameHistory, setGameHistory] = useState(() => loadGameHistory())
   const gameRef = useRef(game)
 
   const startGame = (teamAName, teamBName) => {
     const nextGame = createInitialGame(teamAName.trim(), teamBName.trim())
     gameRef.current = nextGame
     saveStoredGame(nextGame)
+    setIsRestored(true)
     setGame(nextGame)
   }
 
@@ -34,6 +38,7 @@ export function useGame() {
     const nextGame = createRegularInitialGame(playerNames, targetScore)
     gameRef.current = nextGame
     saveStoredGame(nextGame)
+    setIsRestored(true)
     setGame(nextGame)
   }
 
@@ -54,6 +59,11 @@ export function useGame() {
       const result = calculateNextRoundResult(currentGame, teamAScore, teamBScore, winnerTeam)
       gameRef.current = result.game
       saveStoredGame(result.game)
+      if (result.game.status === 'finished') {
+        const entry = archiveFinishedGame(result.game)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
       setGame(result.game)
       return true
     } catch {
@@ -67,6 +77,11 @@ export function useGame() {
       const result = calculateRegularRound(currentGame, winnerId, roundScore)
       gameRef.current = result.game
       saveStoredGame(result.game)
+      if (result.game.status === 'finished') {
+        const entry = archiveFinishedGame(result.game)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
       setGame(result.game)
       return true
     } catch {
@@ -74,10 +89,26 @@ export function useGame() {
     }
   }
 
+  const endGame = () => {
+    const currentGame = gameRef.current
+    if (currentGame.status !== 'active') return false
+
+    const endedGame = endGameManually(currentGame)
+
+    gameRef.current = endedGame
+    saveStoredGame(endedGame)
+    const entry = archiveFinishedGame(endedGame)
+    if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+    setIsRestored(false)
+    setGame(endedGame)
+    return true
+  }
+
   const resetGame = () => {
     const nextGame = createInitialGame()
     gameRef.current = nextGame
     clearStoredGame()
+    setIsRestored(false)
     setGame(nextGame)
   }
 
@@ -90,16 +121,36 @@ export function useGame() {
 
   const gameOver = game.status === 'finished'
   const regularWinnerId = game.mode === 'regular' && gameOver
-    ? game.players.find((player) => player.totalScore >= game.targetScore)?.id ?? null
+    ? game.manualEnd
+      ? (() => {
+          const leaders = [...game.players].sort((a, b) => b.totalScore - a.totalScore)
+          return leaders.length > 1
+            && leaders[0].totalScore === leaders[1].totalScore
+            ? null
+            : leaders[0]?.id ?? null
+        })()
+      : game.players.find((player) => player.totalScore >= game.targetScore)?.id ?? null
     : null
   const loser = gameOver && game.mode !== 'regular'
-    ? game.teamAScore.scoreBeforeDeductions >= TARGET_SCORE
-      ? 'A'
-      : 'B'
+    ? game.manualEnd
+      ? game.teamAScore.scoreBeforeDeductions > game.teamBScore.scoreBeforeDeductions
+        ? 'B'
+        : game.teamBScore.scoreBeforeDeductions > game.teamAScore.scoreBeforeDeductions
+          ? 'A'
+          : null
+      : game.teamAScore.scoreBeforeDeductions >= TARGET_SCORE
+        ? 'A'
+        : 'B'
     : null
   const winner = game.mode === 'regular'
     ? regularWinnerId
-    : loser === 'A' ? 'B' : loser === 'B' ? 'A' : null
+    : game.manualEnd
+      ? loser === 'A'
+        ? 'B'
+        : loser === 'B'
+          ? 'A'
+          : null
+      : loser === 'A' ? 'B' : loser === 'B' ? 'A' : null
 
   return {
     teamAName: game.teamAName,
@@ -107,17 +158,20 @@ export function useGame() {
     rounds: game.rounds,
     roundNumber: game.roundNumber,
     isRestored,
+    gameHistory,
     mode: game.mode,
     regularPlayers: game.mode === 'regular' ? game.players : [],
     regularTargetScore: game.mode === 'regular' ? game.targetScore : null,
     totals,
     gameOver,
+    manualEnd: Boolean(game.manualEnd),
     winner,
     loser,
     startGame,
     startRegularGame,
     addRound,
     addRegularRound,
+    endGame,
     resetGame,
   }
 }

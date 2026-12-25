@@ -4,6 +4,7 @@ import {
   calculateRegularRound,
   createRegularInitialGame,
   isRegularGameFinished,
+  endGameManually,
 } from '../src/utils/scoreCalculator.js'
 
 test('Regular game starts 2 players at zero', () => {
@@ -71,6 +72,22 @@ test('finished Regular game rejects more rounds', () => {
   game = calculateRegularRound(game, 'player-1', 10).game
 
   assert.throws(() => calculateRegularRound(game, 'player-2', 5), /not active/)
+})
+
+test('Regular game can be manually ended', () => {
+  const game = createRegularInitialGame(['A', 'B'], 151)
+  const ended = endGameManually(game)
+
+  assert.equal(ended.status, 'finished')
+  assert.equal(ended.manualEnd, true)
+  assert.throws(() => calculateRegularRound(ended, 'player-1', 10), /not active/)
+})
+
+test('finished game cannot be manually ended again', () => {
+  const game = createRegularInitialGame(['A', 'B'], 10)
+  const ended = endGameManually(game)
+
+  assert.throws(() => endGameManually(ended), /not active/)
 })
 
 test('Regular round requires valid winner and score', () => {

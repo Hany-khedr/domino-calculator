@@ -1,4 +1,4 @@
-export default function RegularGameResultModal({ open, players, winnerId, targetScore, onNewGame, onClose }) {
+export default function RegularGameResultModal({ open, players, winnerId, targetScore, onNewGame, onClose, manualEnd = false }) {
   if (!open) return null
 
   const winner = players.find((player) => player.id === winnerId)
@@ -9,8 +9,8 @@ export default function RegularGameResultModal({ open, players, winnerId, target
         <button className="modal-close" type="button" onClick={onClose} aria-label="Close result">×</button>
         <p className="eyebrow">Game complete</p>
         <div className="result-icon" aria-hidden="true">✓</div>
-        <h2 id="regular-result-title">{winner?.name ?? 'Player'} wins</h2>
-        <p className="result-copy">Reached or exceeded the {targetScore}-point target.</p>
+        <h2 id="regular-result-title">{winner ? `${winner.name} wins` : 'Game ended in a tie'}</h2>
+        <p className="result-copy">{manualEnd ? 'Game ended manually.' : `Reached or exceeded the ${targetScore}-point target.`}</p>
         <div className="regular-result-scores">
           {players.map((player) => (
             <div className={player.id === winnerId ? 'winner-result' : ''} key={player.id}>

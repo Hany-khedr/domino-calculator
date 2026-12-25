@@ -1,6 +1,6 @@
 import { formatScore } from '../../utils/scoreCalculator.js'
 
-export default function GameResultModal({ open, teamAName, teamBName, winner, loser, totals, onNewGame, onClose }) {
+export default function GameResultModal({ open, teamAName, teamBName, winner, loser, totals, onNewGame, onClose, manualEnd = false }) {
   if (!open) return null
 
   const winnerName = winner === 'A' ? teamAName : teamBName
@@ -12,8 +12,10 @@ export default function GameResultModal({ open, teamAName, teamBName, winner, lo
         <button className="modal-close" type="button" onClick={onClose} aria-label="Close result">×</button>
         <p className="eyebrow">Game complete</p>
         <div className="result-icon" aria-hidden="true">✓</div>
-        <h2 id="result-title">{winnerName} wins</h2>
-        <p className="result-copy"><strong>{loserName}</strong> reached the 151-point target and loses this game.</p>
+        <h2 id="result-title">{winnerName ? `${winnerName} wins` : 'Game ended in a tie'}</h2>
+        <p className="result-copy">{manualEnd
+          ? 'Game ended manually.'
+          : <><strong>{loserName}</strong> reached the 151-point target and loses this game.</>}</p>
         <div className="result-scores">
           <div><span>{teamAName}</span><strong>{formatScore(totals.teamA)}</strong></div>
           <div><span>{teamBName}</span><strong>{formatScore(totals.teamB)}</strong></div>

@@ -8,7 +8,7 @@ import AppFooter from './components/layout/AppFooter.jsx'
 
 function App() {
   const game = useGame()
-  const [page, setPage] = useState(() => game.isRestored ? 'game' : 'home')
+  const [page, setPage] = useState('home')
   const [setupConfig, setSetupConfig] = useState({
     mode: 'bessa',
     teamAName: '',
@@ -27,9 +27,9 @@ function App() {
     setPage('game')
   }
 
-  const openSetup = () => {
+  const openSetup = (mode = 'bessa') => {
     setSetupConfig({
-      mode: 'bessa',
+      mode,
       teamAName: '',
       teamBName: '',
       regularNames: [],
@@ -85,9 +85,20 @@ function App() {
     )
   }
 
+  const activeGameLabel = game.mode === 'regular'
+    ? game.regularPlayers.map((player) => player.name).join(' · ') || 'Regular match'
+    : `${game.teamAName || 'Team A'} vs ${game.teamBName || 'Team B'}`
+
   return (
     <>
-      <HomePage onStart={openSetup} />
+      <HomePage
+        onStart={() => openSetup('bessa')}
+        onSelectMode={openSetup}
+        onResume={() => setPage('game')}
+        hasActiveGame={game.isRestored && !game.gameOver}
+        activeGameLabel={activeGameLabel}
+        gameHistory={game.gameHistory}
+      />
       <AppFooter />
     </>
   )
