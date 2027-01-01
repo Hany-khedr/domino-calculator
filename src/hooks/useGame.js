@@ -3,6 +3,8 @@ import {
   TARGET_SCORE,
   calculateNextRoundResult,
   calculateRegularRound,
+  updateLastBessaRound,
+  updateLastRegularRound as replayLastRegularRound,
   createInitialGame,
   createRegularInitialGame,
   endGameManually,
@@ -83,6 +85,51 @@ export function useGame() {
         setIsRestored(false)
       }
       setGame(result.game)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateLastRound = (teamAScoreInput, teamBScoreInput, winnerTeam) => {
+    const currentGame = gameRef.current
+    if (currentGame.status !== 'active' || currentGame.mode !== 'bessa') return false
+
+    try {
+      const nextGame = updateLastBessaRound(
+        currentGame,
+        teamAScoreInput,
+        teamBScoreInput,
+        winnerTeam,
+      )
+      gameRef.current = nextGame
+      saveStoredGame(nextGame)
+      if (nextGame.status === 'finished') {
+        const entry = archiveFinishedGame(nextGame)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
+      setGame(nextGame)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateLastRegularRound = (winnerId, roundScore) => {
+    const currentGame = gameRef.current
+    if (currentGame.status !== 'active' || currentGame.mode !== 'regular') return false
+
+    try {
+      const nextGame = replayLastRegularRound(currentGame, winnerId, roundScore)
+      gameRef.current = nextGame
+      saveStoredGame(nextGame)
+      if (nextGame.status === 'finished') {
+        const entry = archiveFinishedGame(nextGame)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
+      setGame(nextGame)
       return true
     } catch {
       return false
@@ -171,6 +218,8 @@ export function useGame() {
     startRegularGame,
     addRound,
     addRegularRound,
+    updateLastRound,
+    updateLastRegularRound,
     endGame,
     resetGame,
   }

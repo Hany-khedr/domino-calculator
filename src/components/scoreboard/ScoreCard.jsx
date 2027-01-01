@@ -1,9 +1,14 @@
-import { formatScore } from '../../utils/scoreCalculator.js'
+import { formatScore, getBessaLosingWarningPoints } from '../../utils/scoreCalculator.js'
 import ScoreProgress from './ScoreProgress.jsx'
 
-export default function ScoreCard({ teamName, score, teamKey }) {
+export default function ScoreCard({ teamName, score, teamKey, isActive }) {
+  const pointsToLose = isActive ? getBessaLosingWarningPoints(score) : null
+  const warningLevel = pointsToLose !== null
+    ? pointsToLose <= 10 ? 'urgent' : 'approaching'
+    : null
+
   return (
-    <article className={`score-card team-${teamKey.toLowerCase()}`}>
+    <article className={`score-card team-${teamKey.toLowerCase()}${warningLevel ? ` losing-${warningLevel}` : ''}`}>
       <div className="score-card-top">
         <div>
           <p>Team {teamKey}</p>
@@ -18,6 +23,12 @@ export default function ScoreCard({ teamName, score, teamKey }) {
         )}
         <small>pts</small>
       </div>
+      {pointsToLose !== null && (
+        <p className={`losing-warning losing-warning-${warningLevel}`} role="status">
+          <span aria-hidden="true">!</span>
+          {teamName} is {pointsToLose} {pointsToLose === 1 ? 'point' : 'points'} from losing
+        </p>
+      )}
       <ScoreProgress score={score} />
     </article>
   )

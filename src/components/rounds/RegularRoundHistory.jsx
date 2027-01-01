@@ -1,4 +1,9 @@
-export default function RegularRoundHistory({ rounds, players }) {
+import { useState } from 'react'
+import EditRoundModal from './EditRoundModal.jsx'
+
+export default function RegularRoundHistory({ rounds, players, isActive, onEditLastRound }) {
+  const [editing, setEditing] = useState(false)
+  const lastRound = rounds.at(-1)
   return (
     <section className="panel history-panel regular-history-panel">
       <div className="panel-heading">
@@ -18,10 +23,13 @@ export default function RegularRoundHistory({ rounds, players }) {
             </tr>
           </thead>
           <tbody>
-            {rounds.map((round) => (
+            {rounds.map((round, index) => (
               <tr key={round.roundNumber}>
                 <th scope="row">
                   <span className="round-number">{String(round.roundNumber).padStart(2, '0')}</span>
+                  {index === rounds.length - 1 && isActive && (
+                    <button className="edit-round-button" type="button" onClick={() => setEditing(true)}>Edit</button>
+                  )}
                 </th>
                 {players.map((player) => {
                   const score = round.playerScores[player.id]
@@ -45,6 +53,16 @@ export default function RegularRoundHistory({ rounds, players }) {
           </tbody>
         </table>
       </div>
+
+      <EditRoundModal
+        key={`regular-${lastRound?.roundNumber ?? 'empty'}`}
+        open={editing}
+        mode="regular"
+        round={lastRound}
+        players={players}
+        onSave={onEditLastRound}
+        onClose={() => setEditing(false)}
+      />
     </section>
   )
 }

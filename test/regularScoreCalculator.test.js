@@ -5,6 +5,7 @@ import {
   createRegularInitialGame,
   isRegularGameFinished,
   endGameManually,
+  updateLastRegularRound,
 } from '../src/utils/scoreCalculator.js'
 
 test('Regular game starts 2 players at zero', () => {
@@ -88,6 +89,43 @@ test('finished game cannot be manually ended again', () => {
   const ended = endGameManually(game)
 
   assert.throws(() => endGameManually(ended), /not active/)
+})
+
+test('editing the last Regular round replays totals and winner', () => {
+  let game = createRegularInitialGame(['Ahmed', 'Mohamed', 'Ali'], 151)
+  game = calculateRegularRound(game, 'player-1', 40).game
+  game = calculateRegularRound(game, 'player-2', 55).game
+
+  const edited = updateLastRegularRound(game, 'player-3', 25)
+
+  assert.deepEqual(edited.players.map((player) => player.totalScore), [40, 0, 25])
+  assert.equal(edited.rounds.at(-1).winnerId, 'player-3')
+  assert.equal(edited.roundNumber, 3)
+  assert.equal(edited.status, 'active')
+})
+
+test('editing the last Regular round can finish or remain active', () => {
+  let game = createRegularInitialGame(['A', 'B'], 100)
+  game = calculateRegularRound(game, 'player-1', 40).game
+
+  const activeEdit = updateLastRegularRound(game, 'player-2', 60)
+  assert.equal(activeEdit.status, 'active')
+  assert.deepEqual(activeEdit.players.map((player) => player.totalScore), [0, 60])
+
+  const finishedEdit = updateLastRegularRound(game, 'player-1', 100)
+  assert.equal(finishedEdit.status, 'finished')
+  assert.equal(finishedEdit.players[0].totalScore, 100)
+})
+
+test('editing Regular rounds rejects empty, invalid, and inactive games', () => {
+  const game = createRegularInitialGame(['A', 'B'], 151)
+
+  assert.throws(() => updateLastRegularRound(game, 'player-1', 10), /no round to edit/)
+  assert.throws(() => updateLastRegularRound({ ...game, status: 'finished', rounds: [{}] }, 'player-1', 10), /not active/)
+
+  const withRound = calculateRegularRound(game, 'player-1', 10).game
+  assert.throws(() => updateLastRegularRound(withRound, 'missing', 10), /registered player/)
+  assert.throws(() => updateLastRegularRound(withRound, 'player-1', -1), /non-negative/)
 })
 
 test('Regular round requires valid winner and score', () => {

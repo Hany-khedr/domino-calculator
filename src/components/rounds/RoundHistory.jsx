@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { formatScore } from '../../utils/scoreCalculator.js'
 import RoundRow from './RoundRow.jsx'
+import EditRoundModal from './EditRoundModal.jsx'
 
-export default function RoundHistory({ rounds, totals, teamAName, teamBName }) {
+export default function RoundHistory({ rounds, totals, teamAName, teamBName, isActive, onEditLastRound }) {
+  const [editing, setEditing] = useState(false)
+  const lastRound = rounds.at(-1)
   return (
     <section className="panel history-panel">
       <div className="panel-heading">
@@ -19,7 +23,16 @@ export default function RoundHistory({ rounds, totals, teamAName, teamBName }) {
           </thead>
           <tbody>
             {rounds.map((round, index) => (
-              <RoundRow key={round.roundNumber} round={round} index={index} teamAName={teamAName} teamBName={teamBName} />
+              <RoundRow
+                key={round.roundNumber}
+                round={round}
+                index={index}
+                teamAName={teamAName}
+                teamBName={teamBName}
+                isLast={index === rounds.length - 1}
+                isActive={isActive}
+                onEdit={() => setEditing(true)}
+              />
             ))}
             <tr className="total-row" key="total">
               <th scope="row">Total</th>
@@ -29,6 +42,17 @@ export default function RoundHistory({ rounds, totals, teamAName, teamBName }) {
           </tbody>
         </table>
       </div>
+
+      <EditRoundModal
+        key={`bessa-${lastRound?.roundNumber ?? 'empty'}`}
+        open={editing}
+        mode="bessa"
+        round={lastRound}
+        teamAName={teamAName}
+        teamBName={teamBName}
+        onSave={onEditLastRound}
+        onClose={() => setEditing(false)}
+      />
     </section>
   )
 }
