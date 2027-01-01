@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { isValidRoundScore, MAX_ROUND_SCORE } from '../../utils/scoreCalculator.js'
 
 export default function RegularAddRoundForm({ players, onAdd, disabled }) {
   const [winnerId, setWinnerId] = useState('')
@@ -21,8 +22,8 @@ export default function RegularAddRoundForm({ players, onAdd, disabled }) {
     }
 
     const numericScore = Number(roundScore)
-    if (!Number.isFinite(numericScore) || numericScore < 0) {
-      setError('Round score must be a valid non-negative number.')
+    if (!isValidRoundScore(numericScore)) {
+      setError(`Round score must be a whole number from 0 to ${MAX_ROUND_SCORE}.`)
       return
     }
 
@@ -46,7 +47,7 @@ export default function RegularAddRoundForm({ players, onAdd, disabled }) {
         </div>
       </div>
 
-      <form onSubmit={submit} className="round-form regular-round-form">
+      <form onSubmit={submit} className="round-form regular-round-form" noValidate>
         <fieldset disabled={disabled}>
           <legend>Round winner</legend>
           <div className="winner-options regular-winner-options">
@@ -70,6 +71,7 @@ export default function RegularAddRoundForm({ players, onAdd, disabled }) {
           <input
             type="number"
             min="0"
+            max={MAX_ROUND_SCORE}
             step="1"
             inputMode="numeric"
             value={roundScore}

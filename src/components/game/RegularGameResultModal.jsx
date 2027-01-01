@@ -1,3 +1,5 @@
+import { playWinnerSound } from '../../utils/winnerSound.js'
+
 export default function RegularGameResultModal({ open, players, winnerId, targetScore, onNewGame, onClose, manualEnd = false }) {
   if (!open) return null
 
@@ -5,7 +7,7 @@ export default function RegularGameResultModal({ open, players, winnerId, target
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="result-modal regular-result-modal" role="dialog" aria-modal="true" aria-labelledby="regular-result-title">
+      <section className={`result-modal regular-result-modal${winner ? ' winner-result-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="regular-result-title">
         <button className="modal-close" type="button" onClick={onClose} aria-label="Close result">×</button>
         <p className="eyebrow">Game complete</p>
         <div className="result-icon" aria-hidden="true">✓</div>
@@ -19,6 +21,11 @@ export default function RegularGameResultModal({ open, players, winnerId, target
             </div>
           ))}
         </div>
+        {winner && (
+          <button className="sound-replay-button" type="button" onClick={() => { void playWinnerSound() }}>
+            Play winner sound
+          </button>
+        )}
         <button className="primary-button" type="button" onClick={onNewGame}>Start new game</button>
       </section>
     </div>

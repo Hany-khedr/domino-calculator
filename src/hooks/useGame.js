@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react'
 import {
   TARGET_SCORE,
+  parseRoundScore,
   calculateNextRoundResult,
   calculateRegularRound,
+  updateLastBessaRound,
+  updateLastRegularRound as replayLastRegularRound,
   createInitialGame,
   createRegularInitialGame,
   endGameManually,
@@ -46,11 +49,10 @@ export function useGame() {
     const currentGame = gameRef.current
     if (currentGame.status !== 'active') return false
 
-    const teamAScore = Number(teamAScoreInput)
-    const teamBScore = Number(teamBScoreInput)
+    const teamAScore = parseRoundScore(teamAScoreInput)
+    const teamBScore = parseRoundScore(teamBScoreInput)
 
-    if (!Number.isFinite(teamAScore) || !Number.isFinite(teamBScore)
-      || teamAScore < 0 || teamBScore < 0
+    if (teamAScore === null || teamBScore === null
       || (winnerTeam !== 'A' && winnerTeam !== 'B')) {
       return false
     }
@@ -73,8 +75,11 @@ export function useGame() {
 
   const addRegularRound = (winnerId, roundScore) => {
     const currentGame = gameRef.current
+    const numericScore = parseRoundScore(roundScore)
+    if (numericScore === null) return false
+
     try {
-      const result = calculateRegularRound(currentGame, winnerId, roundScore)
+      const result = calculateRegularRound(currentGame, winnerId, numericScore)
       gameRef.current = result.game
       saveStoredGame(result.game)
       if (result.game.status === 'finished') {
@@ -83,6 +88,54 @@ export function useGame() {
         setIsRestored(false)
       }
       setGame(result.game)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateLastRound = (teamAScoreInput, teamBScoreInput, winnerTeam) => {
+    const currentGame = gameRef.current
+    if (currentGame.status !== 'active' || currentGame.mode !== 'bessa') return false
+    if (parseRoundScore(teamAScoreInput) === null || parseRoundScore(teamBScoreInput) === null) return false
+
+    try {
+      const nextGame = updateLastBessaRound(
+        currentGame,
+        teamAScoreInput,
+        teamBScoreInput,
+        winnerTeam,
+      )
+      gameRef.current = nextGame
+      saveStoredGame(nextGame)
+      if (nextGame.status === 'finished') {
+        const entry = archiveFinishedGame(nextGame)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
+      setGame(nextGame)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateLastRegularRound = (winnerId, roundScore) => {
+    const currentGame = gameRef.current
+    if (currentGame.status !== 'active' || currentGame.mode !== 'regular') return false
+    const numericScore = parseRoundScore(roundScore)
+    if (numericScore === null) return false
+
+    try {
+      const nextGame = replayLastRegularRound(currentGame, winnerId, numericScore)
+      gameRef.current = nextGame
+      saveStoredGame(nextGame)
+      if (nextGame.status === 'finished') {
+        const entry = archiveFinishedGame(nextGame)
+        if (entry) setGameHistory((history) => [entry, ...history.filter((item) => item.id !== entry.id)])
+        setIsRestored(false)
+      }
+      setGame(nextGame)
       return true
     } catch {
       return false
@@ -171,6 +224,8 @@ export function useGame() {
     startRegularGame,
     addRound,
     addRegularRound,
+    updateLastRound,
+    updateLastRegularRound,
     endGame,
     resetGame,
   }

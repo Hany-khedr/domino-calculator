@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { isValidRoundScore, MAX_ROUND_SCORE } from '../../utils/scoreCalculator.js'
 
 export default function AddRoundForm({ teamAName, teamBName, onAdd, disabled }) {
   const [teamAScore, setTeamAScore] = useState('')
@@ -19,9 +20,8 @@ export default function AddRoundForm({ teamAName, teamBName, onAdd, disabled }) 
       return
     }
 
-    if (!Number.isFinite(teamAValue) || !Number.isFinite(teamBValue)
-      || teamAValue < 0 || teamBValue < 0) {
-      setError('Round scores must be valid non-negative numbers.')
+    if (!isValidRoundScore(teamAValue) || !isValidRoundScore(teamBValue)) {
+      setError(`Round scores must be whole numbers from 0 to ${MAX_ROUND_SCORE}.`)
       return
     }
 
@@ -46,16 +46,16 @@ export default function AddRoundForm({ teamAName, teamBName, onAdd, disabled }) 
         </div>
       </div>
 
-      <form onSubmit={submit} className="round-form">
+      <form onSubmit={submit} className="round-form" noValidate>
         <div className="score-inputs">
           <label>
             <span>{teamAName}</span>
-            <input type="number" min="0" inputMode="numeric" value={teamAScore} onChange={(event) => setTeamAScore(event.target.value)} disabled={disabled} placeholder="0" />
+            <input type="number" min="0" max={MAX_ROUND_SCORE} step="1" inputMode="numeric" value={teamAScore} onChange={(event) => setTeamAScore(event.target.value)} disabled={disabled} placeholder="0" />
           </label>
           <span className="score-divider">:</span>
           <label>
             <span>{teamBName}</span>
-            <input type="number" min="0" inputMode="numeric" value={teamBScore} onChange={(event) => setTeamBScore(event.target.value)} disabled={disabled} placeholder="0" />
+            <input type="number" min="0" max={MAX_ROUND_SCORE} step="1" inputMode="numeric" value={teamBScore} onChange={(event) => setTeamBScore(event.target.value)} disabled={disabled} placeholder="0" />
           </label>
         </div>
 

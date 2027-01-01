@@ -1,4 +1,18 @@
 export const TARGET_SCORE = 151
+export const LOSING_WARNING_MARGIN = 20
+export const MAX_ROUND_SCORE = 168
+
+export function isValidRoundScore(score) {
+  return Number.isInteger(score) && score >= 0 && score <= MAX_ROUND_SCORE
+}
+
+export function parseRoundScore(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  if (typeof value === 'string' && !value.trim()) return null
+
+  const score = typeof value === 'number' ? value : Number(value)
+  return isValidRoundScore(score) ? score : null
+}
 
 export function createTeamScore() {
   return {
@@ -21,9 +35,12 @@ export function createInitialGame(teamAName = 'Team A', teamBName = 'Team B') {
   }
 }
 
-export function applyTeamRound(teamScore, rawScore, wonRound) {
-  if (!Number.isFinite(rawScore) || rawScore < 0) {
-    throw new Error('Raw round score must be a non-negative number.')
+function applyTeamRoundScore(teamScore, rawScore, wonRound, validateScore = true) {
+  const validScore = validateScore
+    ? isValidRoundScore(rawScore)
+    : Number.isFinite(rawScore) && rawScore >= 0
+  if (!validScore) {
+    throw new Error('Round score must be a whole number from 0 to 168.')
   }
 
   const next = {
@@ -44,17 +61,64 @@ export function applyTeamRound(teamScore, rawScore, wonRound) {
   return next
 }
 
-export function calculateNextRoundResult(game, teamAScore, teamBScore, winner) {
+export function applyTeamRound(teamScore, rawScore, wonRound) {
+  return applyTeamRoundScore(teamScore, rawScore, wonRound)
+}
+
+export function updateLastBessaRound(game, teamAScore, teamBScore, winner) {
+  if (!game || game.mode !== 'bessa' || game.status !== 'active') {
+    throw new Error('The game is not active.')
+  }
+  if (!game.rounds?.length) {
+    throw new Error('There is no round to edit.')
+  }
+
+  const teamANumeric = parseRoundScore(teamAScore)
+  const teamBNumeric = parseRoundScore(teamBScore)
+  if (teamANumeric === null || teamBNumeric === null
+    || (winner !== 'A' && winner !== 'B')) {
+    throw new Error('Round scores must be whole numbers from 0 to 168, and a valid winner is required.')
+  }
+
+  const baseGame = createInitialGame(game.teamAName, game.teamBName)
+  baseGame.createdAt = game.createdAt
+  let replayed = baseGame
+
+  for (let index = 0; index < game.rounds.length; index += 1) {
+    const round = game.rounds[index]
+    const isLastRound = index === game.rounds.length - 1
+    replayed = calculateNextRoundResultInternal(
+      replayed,
+      isLastRound ? teamANumeric : round.teamAScore,
+      isLastRound ? teamBNumeric : round.teamBScore,
+      isLastRound ? winner : round.winner,
+      isLastRound,
+    ).game
+  }
+
+  if (replayed.status === 'active') {
+    delete replayed.endedAt
+    delete replayed.manualEnd
+  }
+
+  return replayed
+}
+
+function calculateNextRoundResultInternal(game, teamAScore, teamBScore, winner, validateScores) {
   if (!game || game.status !== 'active') {
     throw new Error('The game is not active.')
+  }
+
+  if (validateScores && (!isValidRoundScore(teamAScore) || !isValidRoundScore(teamBScore))) {
+    throw new Error('Round scores must be whole numbers from 0 to 168.')
   }
 
   if (winner !== 'A' && winner !== 'B') {
     throw new Error('A round winner must be selected.')
   }
 
-  const teamANext = applyTeamRound(game.teamAScore, teamAScore, winner === 'A')
-  const teamBNext = applyTeamRound(game.teamBScore, teamBScore, winner === 'B')
+  const teamANext = applyTeamRoundScore(game.teamAScore, teamAScore, winner === 'A', validateScores)
+  const teamBNext = applyTeamRoundScore(game.teamBScore, teamBScore, winner === 'B', validateScores)
   const loser = teamANext.scoreBeforeDeductions >= TARGET_SCORE
     ? 'A'
     : teamBNext.scoreBeforeDeductions >= TARGET_SCORE
@@ -88,12 +152,23 @@ export function calculateNextRoundResult(game, teamAScore, teamBScore, winner) {
   }
 }
 
+export function calculateNextRoundResult(game, teamAScore, teamBScore, winner) {
+  return calculateNextRoundResultInternal(game, teamAScore, teamBScore, winner, true)
+}
+
 export function formatScore(teamScore) {
   return `${teamScore.scoreBeforeDeductions}${'X'.repeat(teamScore.pendingDeductions)}`
 }
 
 export function calculateProgress(teamScore) {
   return Math.min(100, Math.round((teamScore.scoreBeforeDeductions / TARGET_SCORE) * 100))
+}
+
+export function getBessaLosingWarningPoints(teamScore) {
+  const pointsRemaining = TARGET_SCORE - teamScore.scoreBeforeDeductions
+  return pointsRemaining > 0 && pointsRemaining <= LOSING_WARNING_MARGIN
+    ? pointsRemaining
+    : null
 }
 
 export function isGameFinished(teamAScore, teamBScore) {
@@ -134,16 +209,57 @@ export function createRegularInitialGame(playerNames, targetScore) {
   }
 }
 
-export function calculateRegularRound(game, winnerId, roundScore) {
+export function updateLastRegularRound(game, winnerId, roundScore) {
+  if (!game || game.mode !== 'regular' || game.status !== 'active') {
+    throw new Error('The Regular game is not active.')
+  }
+  if (!game.rounds?.length) {
+    throw new Error('There is no round to edit.')
+  }
+
+  const numericScore = parseRoundScore(roundScore)
+  if (numericScore === null) {
+    throw new Error('Round score must be a whole number from 0 to 168.')
+  }
+
+  const baseGame = createRegularInitialGame(
+    game.players.map((player) => player.name),
+    game.targetScore,
+  )
+  baseGame.createdAt = game.createdAt
+  let replayed = baseGame
+
+  for (let index = 0; index < game.rounds.length; index += 1) {
+    const round = game.rounds[index]
+    const isLastRound = index === game.rounds.length - 1
+    replayed = calculateRegularRoundInternal(
+      replayed,
+      isLastRound ? winnerId : round.winnerId,
+      isLastRound ? numericScore : round.roundScore,
+      isLastRound,
+    ).game
+  }
+
+  if (replayed.status === 'active') {
+    delete replayed.endedAt
+    delete replayed.manualEnd
+  }
+
+  return replayed
+}
+
+function calculateRegularRoundInternal(game, winnerId, roundScore, validateScore) {
   if (!game || game.mode !== 'regular' || game.status !== 'active') {
     throw new Error('The Regular game is not active.')
   }
 
   const numericScore = Number(roundScore)
-  if (!Number.isFinite(numericScore) || numericScore < 0) {
-    throw new Error('Round score must be a valid non-negative number.')
+  const validScore = validateScore
+    ? parseRoundScore(roundScore) !== null
+    : Number.isFinite(numericScore) && numericScore >= 0
+  if (!validScore) {
+    throw new Error('Round score must be a whole number from 0 to 168.')
   }
-
   const winner = game.players.find((player) => player.id === winnerId)
   if (!winner) {
     throw new Error('A registered player must be selected as the winner.')
@@ -185,6 +301,10 @@ export function calculateRegularRound(game, winnerId, roundScore) {
     round,
     winnerId: wonGame ? winnerId : null,
   }
+}
+
+export function calculateRegularRound(game, winnerId, roundScore) {
+  return calculateRegularRoundInternal(game, winnerId, roundScore, true)
 }
 
 export function endGameManually(game) {
