@@ -5,6 +5,7 @@ import {
   createRegularInitialGame,
   isRegularGameFinished,
   endGameManually,
+  MAX_ROUND_SCORE,
   updateLastRegularRound,
 } from '../src/utils/scoreCalculator.js'
 
@@ -43,6 +44,25 @@ test('only the selected winner receives points', () => {
     'player-1': 40,
     'player-2': 0,
     'player-3': 0,
+  })
+
+  test('Regular round scores accept zero and the maximum whole number', () => {
+    const game = createRegularInitialGame(['A', 'B'], 500)
+
+    assert.equal(calculateRegularRound(game, 'player-1', 0).game.players[0].totalScore, 0)
+    assert.equal(
+      calculateRegularRound(game, 'player-1', MAX_ROUND_SCORE).game.players[0].totalScore,
+      MAX_ROUND_SCORE,
+    )
+  })
+
+  test('Regular round scores reject negatives, decimals, and values above the maximum', () => {
+    const game = createRegularInitialGame(['A', 'B'], 500)
+
+    for (const invalidScore of [-1, 1.5, MAX_ROUND_SCORE + 1]) {
+      assert.throws(() => calculateRegularRound(game, 'player-1', invalidScore), /whole number from 0 to 168/)
+    }
+    assert.throws(() => calculateRegularRound(game, 'player-1', ''), /whole number from 0 to 168/)
   })
 })
 
@@ -125,12 +145,16 @@ test('editing Regular rounds rejects empty, invalid, and inactive games', () => 
 
   const withRound = calculateRegularRound(game, 'player-1', 10).game
   assert.throws(() => updateLastRegularRound(withRound, 'missing', 10), /registered player/)
-  assert.throws(() => updateLastRegularRound(withRound, 'player-1', -1), /non-negative/)
+  for (const invalidScore of [-1, 1.5, MAX_ROUND_SCORE + 1]) {
+    assert.throws(() => updateLastRegularRound(withRound, 'player-1', invalidScore), /whole number from 0 to 168/)
+  }
 })
 
 test('Regular round requires valid winner and score', () => {
   const game = createRegularInitialGame(['A', 'B'], 151)
 
   assert.throws(() => calculateRegularRound(game, 'missing', 10), /registered player/)
-  assert.throws(() => calculateRegularRound(game, 'player-1', -1), /non-negative/)
+  for (const invalidScore of [-1, 1.5, MAX_ROUND_SCORE + 1]) {
+    assert.throws(() => calculateRegularRound(game, 'player-1', invalidScore), /whole number from 0 to 168/)
+  }
 })

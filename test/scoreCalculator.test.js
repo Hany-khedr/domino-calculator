@@ -8,7 +8,9 @@ import {
   createTeamScore,
   formatScore,
   getBessaLosingWarningPoints,
+  MAX_ROUND_SCORE,
   isGameFinished,
+  parseRoundScore,
   updateLastBessaRound,
 } from '../src/utils/scoreCalculator.js'
 
@@ -27,6 +29,29 @@ test('losing team receives the full round score', () => {
 
   assert.equal(result.scoreBeforeDeductions, 37)
   assert.equal(result.pendingDeductions, 0)
+})
+
+test('Bessa round scores accept zero and the maximum whole number', () => {
+  assert.equal(applyTeamRound(createTeamScore(), 0, false).scoreBeforeDeductions, 0)
+  assert.equal(applyTeamRound(createTeamScore(), MAX_ROUND_SCORE, false).scoreBeforeDeductions, MAX_ROUND_SCORE)
+})
+
+test('Bessa round scores reject negatives, decimals, and values above the maximum', () => {
+  const game = createInitialGame()
+
+  for (const invalidScore of [-1, 1.5, MAX_ROUND_SCORE + 1]) {
+    assert.throws(() => applyTeamRound(createTeamScore(), invalidScore, false), /whole number from 0 to 168/)
+    assert.throws(() => calculateNextRoundResult(game, invalidScore, 0, 'A'), /whole numbers from 0 to 168/)
+  }
+})
+
+test('round score parsing rejects blank and non-numeric inputs', () => {
+  assert.equal(parseRoundScore(''), null)
+  assert.equal(parseRoundScore('   '), null)
+  assert.equal(parseRoundScore(null), null)
+  assert.equal(parseRoundScore('not a score'), null)
+  assert.equal(parseRoundScore('0'), 0)
+  assert.equal(parseRoundScore('168'), 168)
 })
 
 test('winning team adds the round score before the 25-point deduction', () => {
@@ -118,7 +143,10 @@ test('editing the last Bessa round validates and rejects inactive or empty games
 
   assert.throws(() => updateLastBessaRound(game, 10, 10, 'A'), /no round to edit/)
   assert.throws(() => updateLastBessaRound({ ...game, status: 'finished', rounds: [{}] }, 10, 10, 'A'), /not active/)
-  assert.throws(() => updateLastBessaRound({ ...game, rounds: [{ roundNumber: 1, teamAScore: 10, teamBScore: 10, winner: 'A' }] }, -1, 10, 'A'), /valid round score/)
+  const withRound = calculateNextRoundResult(game, 10, 10, 'A').game
+  for (const invalidScore of [-1, 1.5, MAX_ROUND_SCORE + 1]) {
+    assert.throws(() => updateLastBessaRound(withRound, invalidScore, 10, 'A'), /whole numbers from 0 to 168/)
+  }
 })
 
 test('editing the last Bessa round can finish the game', () => {

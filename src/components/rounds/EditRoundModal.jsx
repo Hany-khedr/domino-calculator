@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isValidRoundScore, MAX_ROUND_SCORE } from '../../utils/scoreCalculator.js'
 
 export default function EditRoundModal({
   open,
@@ -33,8 +34,8 @@ export default function EditRoundModal({
       }
 
       const numericScore = Number(roundScore)
-      if (!Number.isFinite(numericScore) || numericScore < 0) {
-        setError('Round score must be a valid non-negative number.')
+      if (!isValidRoundScore(numericScore)) {
+        setError(`Round score must be a whole number from 0 to ${MAX_ROUND_SCORE}.`)
         return
       }
 
@@ -50,9 +51,8 @@ export default function EditRoundModal({
 
     const teamANumeric = Number(teamAScore)
     const teamBNumeric = Number(teamBScore)
-    if (!Number.isFinite(teamANumeric) || !Number.isFinite(teamBNumeric)
-      || teamANumeric < 0 || teamBNumeric < 0) {
-      setError('Round scores must be valid non-negative numbers.')
+    if (!isValidRoundScore(teamANumeric) || !isValidRoundScore(teamBNumeric)) {
+      setError(`Round scores must be whole numbers from 0 to ${MAX_ROUND_SCORE}.`)
       return
     }
 
@@ -69,7 +69,7 @@ export default function EditRoundModal({
         <p className="eyebrow">Round {round.roundNumber}</p>
         <h2 id="edit-round-title">Edit last round</h2>
 
-        <form onSubmit={submit} className="edit-round-form">
+        <form onSubmit={submit} className="edit-round-form" noValidate>
           {mode === 'regular' ? (
             <>
               <fieldset>
@@ -92,7 +92,7 @@ export default function EditRoundModal({
 
               <label className="regular-round-score">
                 <span>Winner score</span>
-                <input type="number" min="0" step="1" inputMode="numeric" value={roundScore} onChange={(event) => setRoundScore(event.target.value)} />
+                <input type="number" min="0" max={MAX_ROUND_SCORE} step="1" inputMode="numeric" value={roundScore} onChange={(event) => setRoundScore(event.target.value)} />
               </label>
             </>
           ) : (
@@ -100,12 +100,12 @@ export default function EditRoundModal({
               <div className="score-inputs">
                 <label>
                   <span>{teamAName}</span>
-                  <input type="number" min="0" inputMode="numeric" value={teamAScore} onChange={(event) => setTeamAScore(event.target.value)} />
+                  <input type="number" min="0" max={MAX_ROUND_SCORE} step="1" inputMode="numeric" value={teamAScore} onChange={(event) => setTeamAScore(event.target.value)} />
                 </label>
                 <span className="score-divider">:</span>
                 <label>
                   <span>{teamBName}</span>
-                  <input type="number" min="0" inputMode="numeric" value={teamBScore} onChange={(event) => setTeamBScore(event.target.value)} />
+                  <input type="number" min="0" max={MAX_ROUND_SCORE} step="1" inputMode="numeric" value={teamBScore} onChange={(event) => setTeamBScore(event.target.value)} />
                 </label>
               </div>
 
